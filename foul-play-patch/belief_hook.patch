@@ -1,0 +1,65 @@
+diff --git a/fp/search/random_battles.py b/fp/search/random_battles.py
+index 3cef4f9..dead8ca 100644
+--- a/fp/search/random_battles.py
++++ b/fp/search/random_battles.py
+@@ -1,5 +1,7 @@
+ import logging
++import os
+ import random
++import sys
+ from copy import deepcopy
+ 
+ from fp.data import pokedex
+@@ -14,6 +16,23 @@ from fp.battle.helpers import (
+ 
+ logger = logging.getLogger(__name__)
+ 
++# Belief model hook (added for the ECE 5831 project). When BELIEF_DIR points at the folder
++# holding belief_sampler.py, revealed Pokemon get their sets from the belief model instead
++# of from the count weights below.
++_belief_sampler = None
++
++
++def belief_sets(battle: Battle, revealed_pkmn_sets: dict, num_battles: int) -> dict:
++    global _belief_sampler
++    if not os.environ.get("BELIEF_DIR") or battle.opponent.active is None:
++        return {}
++    sys.path.insert(0, os.environ["BELIEF_DIR"])
++    from belief_sampler import BeliefSampler, sample_for_foul_play
++
++    if _belief_sampler is None:
++        _belief_sampler = BeliefSampler()
++    return sample_for_foul_play(_belief_sampler, battle.opponent, revealed_pkmn_sets, num_battles)
++
+ 
+ def get_all_remaining_sets_for_revealed_pkmn(battle: Battle) -> dict:
+     revealed_pkmn = []
+@@ -33,6 +52,7 @@ def get_all_remaining_sets_for_revealed_pkmn(battle: Battle) -> dict:
+ 
+ def prepare_random_battles(battle: Battle, num_battles: int) -> list[(Battle, float)]:
+     revealed_pkmn_sets = get_all_remaining_sets_for_revealed_pkmn(deepcopy(battle))
++    belief = belief_sets(battle, revealed_pkmn_sets, num_battles)
+ 
+     sampled_battles = []
+     for index in range(num_battles):
+@@ -40,7 +60,9 @@ def prepare_random_battles(battle: Battle, num_battles: int) -> list[(Battle, fl
+         battle_copy = deepcopy(battle)
+ 
+         active = battle_copy.opponent.active
+-        if revealed_pkmn_sets[active.name]:
++        if active.name in belief:
++            populate_pkmn_from_set(active, belief[active.name][index], source="belief")
++        elif revealed_pkmn_sets[active.name]:
+             pkmn_full_set = random.choices(
+                 revealed_pkmn_sets[active.name],
+                 weights=[s.pkmn_set.count for s in revealed_pkmn_sets[active.name]],
+@@ -50,6 +72,9 @@ def prepare_random_battles(battle: Battle, num_battles: int) -> list[(Battle, fl
+         for pkmn in filter(lambda x: x.is_alive(), battle_copy.opponent.reserve):
+             if not revealed_pkmn_sets[pkmn.name]:
+                 continue
++            if pkmn.name in belief:
++                populate_pkmn_from_set(pkmn, belief[pkmn.name][index], source="belief")
++                continue
+             pkmn_full_set = random.choices(
+                 revealed_pkmn_sets[pkmn.name],
+                 weights=[s.pkmn_set.count for s in revealed_pkmn_sets[pkmn.name]],

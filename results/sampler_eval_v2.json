@@ -1,0 +1,12 @@
+{
+ "teams": 3000,
+ "worlds_per_team": 8,
+ "counts": {
+  "exact_set": 0.6793189998105702,
+  "impossible_team": 0.014333333333333333
+ },
+ "belief": {
+  "exact_set": 0.6870501041863989,
+  "impossible_team": 0.0003333333333333333
+ }
+}

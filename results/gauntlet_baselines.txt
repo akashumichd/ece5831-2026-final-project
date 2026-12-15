@@ -1,0 +1,3 @@
+﻿MaxBasePower vs Random: 272/300 wins (90.7%, 95% CI 86.8-93.5%)
+SimpleHeuristics vs Random: 297/300 wins (99.0%, 95% CI 97.1-99.7%)
+SimpleHeuristics vs MaxBasePower: 265/300 wins (88.3%, 95% CI 84.2-91.5%)

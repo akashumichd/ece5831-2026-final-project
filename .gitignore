@@ -1,0 +1,12 @@
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+fp-venv/
+pokemon-showdown/
+foul-play/
+laplace/
+data/*.jsonl
+results/h2h/
+results/vs_baseline/
+results/vs_laplace/
+results/human_vs_belief/
